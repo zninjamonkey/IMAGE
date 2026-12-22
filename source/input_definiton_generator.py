@@ -59,7 +59,7 @@ def get_next_input(name):
         for event in device.read_loop():
             if event.type == evdev.ecodes.EV_KEY and event.value == 1 and event.code not in used_codes:
                 print("boo ya")
-                file.write(name + "," + str(event.code) + "\n")
+                file.write(name + "," + str(event.code) + ",KEY,0,1" + "\n")
                 used_codes.append(event.code)
                 waiting = False
                 break
@@ -77,7 +77,7 @@ def get_next_input(name):
 
                 if abs(event.value) > bound :
                     print("boo ya")
-                    file.write(name + "," + str(event.code) + "\n")
+                    file.write(name + "," + str(event.code) + ",ABS," + str(min) + "," + str(max) + "\n")
                     used_codes.append(event.code)
                     waiting = False
                     break
