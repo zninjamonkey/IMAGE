@@ -57,6 +57,10 @@ def get_next_input(name):
     while waiting:
         time.sleep(0.1)
         for event in device.read_loop():
+            if (event.code in used_codes):
+                file.write(name + ",0,0,0,0" + "\n")
+                waiting = False
+                continue
             if event.type == evdev.ecodes.EV_KEY and event.value == 1 and event.code not in used_codes:
                 print("boo ya")
                 file.write(name + "," + str(event.code) + ",KEY,0,1" + "\n")
@@ -123,7 +127,7 @@ def get_next_axis(name):
 # get_next_axis("bru", 1000)
 # get_next_axis("dude", 0.5)
 
-
+print("you can press the same button a second time to skip")
 print("press the A button")
 get_next_input("A_BTN")
 
