@@ -17,7 +17,7 @@ sample_pad = input_definitions[17]
 
 virtual_pad = virtual_gamepad.virtual_gamepad(int(sample_stick[3]), int(sample_stick[4]), int(sample_pad[3]), int(sample_pad[4]), int(sample_trigger[3]), int(sample_trigger[4]))
 
-device = evdev.InputDevice('/dev/input/event30')
+device = evdev.InputDevice('/dev/input/event13')
 print(device)
 
 # device /dev/input/event1, name "USB Keyboard", phys "usb-0000:00:12.1-2/input0"
