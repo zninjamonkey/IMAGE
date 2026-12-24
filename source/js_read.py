@@ -6,18 +6,39 @@ import csv
 import virtual_gamepad
 
 
-input_definitions_csv = open('./input-definitions.csv', 'r')
-reader = csv.reader(input_definitions_csv)
-input_definitions = list(reader)
-print(input_definitions)
 
-sample_stick = input_definitions[13]
-sample_trigger = input_definitions[11]
-sample_pad = input_definitions[17]
+
+all_devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
+
+emulating_targets = []
+input_definitions_array = []
+
+print(all_devices)
+for device in all_devices:
+    print(device.info)
+    print(device.name)
+    print(device.path)
+    print(device.phys)
+    print()
+    if device.name == "Twin USB Joystick" and device.phys == "usb-0000:00:14.0-4/input0":
+        emulating_targets.append(device)
+
+
+for device in emulating_targets:
+    input_definitions_csv = open('./' + device.name + 'input-definitions.csv', 'r')
+    reader = csv.reader(input_definitions_csv)
+    input_definitions_array.append(list(reader))
+    # print(input_definitions)
+
+
+
+sample_stick = input_definitions_array[0][13]
+sample_trigger = input_definitions_array[0][11]
+sample_pad = input_definitions_array[0][17]
 
 virtual_pad = virtual_gamepad.virtual_gamepad(int(sample_stick[3]), int(sample_stick[4]), int(sample_pad[3]), int(sample_pad[4]), int(sample_trigger[3]), int(sample_trigger[4]))
 
-device = evdev.InputDevice('/dev/input/event13')
+device = evdev.InputDevice(emulating_targets[0].path)
 print(device)
 
 # device /dev/input/event1, name "USB Keyboard", phys "usb-0000:00:12.1-2/input0"
@@ -67,21 +88,29 @@ def handle_input(event):
             print("home button pressed")
 
         elif event.code == int(input_definitions[11][1]):
-            virtual_pad.set_axis_state(codes.ABS_RZ, event.value)
+            value = int(event.value * virtual_pad.trigger_scale_factor - virtual_pad.trigger_offset)
+            virtual_pad.set_axis_state(codes.ABS_RZ, value)
         elif event.code == int(input_definitions[12][1]):
-            virtual_pad.set_axis_state(codes.ABS_Z, event.value)
+            value = int(event.value * virtual_pad.trigger_scale_factor - virtual_pad.trigger_offset)
+            virtual_pad.set_axis_state(codes.ABS_Z, value)
         elif event.code == int(input_definitions[13][1]):
-            virtual_pad.set_axis_state(codes.ABS_RX, event.value)
+            value = int(event.value * virtual_pad.stick_scale_factor - virtual_pad.stick_offset)
+            virtual_pad.set_axis_state(codes.ABS_RX, value)
         elif event.code == int(input_definitions[14][1]):
-            virtual_pad.set_axis_state(codes.ABS_RY, event.value)
+            value = int(event.value * virtual_pad.stick_scale_factor - virtual_pad.stick_offset)
+            virtual_pad.set_axis_state(codes.ABS_RY, value)
         elif event.code == int(input_definitions[15][1]):
-            virtual_pad.set_axis_state(codes.ABS_X, event.value)
+            value = int(event.value * virtual_pad.stick_scale_factor - virtual_pad.stick_offset)
+            virtual_pad.set_axis_state(codes.ABS_X, value)
         elif event.code == int(input_definitions[16][1]):
-            virtual_pad.set_axis_state(codes.ABS_Y, event.value)
+            value = int(event.value * virtual_pad.stick_scale_factor - virtual_pad.stick_offset)
+            virtual_pad.set_axis_state(codes.ABS_Y, value)
         elif event.code == int(input_definitions[17][1]):
-            virtual_pad.set_axis_state(codes.ABS_HAT0X, event.value)
+            value = int(event.value * virtual_pad.pad_scale_factor - virtual_pad.pad_offset)
+            virtual_pad.set_axis_state(codes.ABS_HAT0X, value)
         elif event.code == int(input_definitions[18][1]):
-            virtual_pad.set_axis_state(codes.ABS_HAT0Y, event.value)
+            value = int(event.value * virtual_pad.pad_scale_factor - virtual_pad.pad_offset)
+            virtual_pad.set_axis_state(codes.ABS_HAT0Y, value)
 
 for event in device.read_loop():
 

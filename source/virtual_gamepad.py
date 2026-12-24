@@ -9,12 +9,12 @@ class virtual_gamepad:
 
     def __init__(self, stick_min, stick_max, pad_min, pad_max, trigger_min, trigger_max):
         self.stick_scale_factor = (32767*2) / (stick_max-stick_min)
-        self.trigger_scale_factor = (1024) / (trigger_max-trigger_min)
+        self.trigger_scale_factor = (1023) / (trigger_max-trigger_min)
         self.pad_scale_factor = (2) / (pad_max-pad_min)
 
         self.stick_offset = (stick_max * self.stick_scale_factor) - 32767
-        self.trigger_offset = (trigger_max * self.trigger_scale_factor) - 1024
-        self.pad_scale_factor = (pad_max * self.pad_scale_factor) - 1
+        self.trigger_offset = (trigger_max * self.trigger_scale_factor) - 1023
+        self.pad_offset = (pad_max * self.pad_scale_factor) - 1
 
         self.events = {
             codes.EV_KEY : [codes.BTN_SOUTH, 
@@ -34,20 +34,20 @@ class virtual_gamepad:
                             # codes.BTN_DPAD_DOWN
                             ],
 
-            codes.EV_ABS : [(codes.ABS_X, evdev.AbsInfo(value=0, min=stick_min, max=stick_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_Y, evdev.AbsInfo(value=0, min=stick_min, max=stick_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_RX, evdev.AbsInfo(value=0, min=stick_min, max=stick_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_RY, evdev.AbsInfo(value=0, min=stick_min, max=stick_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_Z, evdev.AbsInfo(value=0, min=trigger_min, max=trigger_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_RZ, evdev.AbsInfo(value=0, min=trigger_min, max=trigger_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_HAT0X, evdev.AbsInfo(value=0, min=pad_min, max=pad_max, fuzz=0, flat=0, resolution=0)),
-                            (codes.ABS_HAT0Y, evdev.AbsInfo(value=0, min=pad_min, max=pad_max, fuzz=0, flat=0, resolution=0))
+            codes.EV_ABS : [(codes.ABS_X, evdev.AbsInfo(value=0, min=-32768, max=32767, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_Y, evdev.AbsInfo(value=0, min=-32767, max=32767, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_RX, evdev.AbsInfo(value=0, min=-32767, max=32767, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_RY, evdev.AbsInfo(value=0, min=-32767, max=32767, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_Z, evdev.AbsInfo(value=0, min=0, max=1023, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_RZ, evdev.AbsInfo(value=0, min=0, max=1023, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_HAT0X, evdev.AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)),
+                            (codes.ABS_HAT0Y, evdev.AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0))
                             ]
         }
 
         self.uinput = evdev.UInput(
             self.events,
-            name="Xbox Wireless Controller",
+            name="IMAGE Virtual Controller",
             vendor=0x045E,
             product=0x0B12,
             version=0x0500,
