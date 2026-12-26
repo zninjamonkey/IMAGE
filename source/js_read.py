@@ -25,7 +25,7 @@ for device in all_devices:
 
 
 for device in emulating_targets:
-    input_definitions_csv = open('./' + device.name + 'input-definitions.csv', 'r')
+    input_definitions_csv = open('./' + device.name + '-input-definitions.csv', 'r')
     reader = csv.reader(input_definitions_csv)
     input_definitions_array.append(list(reader))
     # print(input_definitions)

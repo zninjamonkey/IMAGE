@@ -16,6 +16,8 @@ class virtual_gamepad:
         self.trigger_offset = (trigger_max * self.trigger_scale_factor) - 1023
         self.pad_offset = (pad_max * self.pad_scale_factor) - 1
 
+        self.device_path = None
+
         self.events = {
             codes.EV_KEY : [codes.BTN_SOUTH, 
                             codes.BTN_EAST, 
@@ -59,7 +61,13 @@ class virtual_gamepad:
         self.uinput.syn()
 
     def set_axis_state(self, axis, value):
-        self.uinput.write(codes.EV_ABS, axis, value)
+        if axis == codes.ABS_X or axis == codes.ABS_Y or axis == codes.ABS_RX or axis == codes.ABS_RY:
+            scaled_value = int(value * self.stick_scale_factor - self.stick_offset)
+        elif axis == codes.ABS_Z or axis == codes.ABS_RZ:
+            scaled_value = int(value * self.trigger_scale_factor - self.trigger_offset)
+        elif axis == codes.ABS_HAT0X or axis == codes.ABS_HAT0Y:
+            scaled_value = int(value * self.pad_scale_factor - self.pad_offset)
+        self.uinput.write(codes.EV_ABS, axis, scaled_value)
         self.uinput.syn()
 # uinput.write(codes.EV_KEY, codes.BTN_SOUTH, 1)
 # uinput.syn()

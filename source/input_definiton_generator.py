@@ -2,7 +2,7 @@ import evdev
 import time
 from pathlib import Path
 
-device = evdev.InputDevice('/dev/input/event30')
+device = evdev.InputDevice('/dev/input/event257')
 print(device)
 print(device.name)
 
@@ -58,7 +58,7 @@ def get_next_input(name):
         time.sleep(0.1)
         for event in device.read_loop():
             if (event.code in used_codes):
-                file.write(name + ",0,0,0,0" + "\n")
+                # file.write(name + ",0,0,0,0" + "\n")
                 waiting = False
                 continue
             if event.type == evdev.ecodes.EV_KEY and event.value == 1 and event.code not in used_codes:
