@@ -1,5 +1,6 @@
 import evdev
 import evdev.ecodes as codes
+import os
 
 import virtual_gamepad
 
@@ -53,20 +54,35 @@ if len(gamepads) > 3:
     vpad4.device_path = gamepads[3].device.path
 
 def handle_output(device, event_code, event_value, event_type):
+    print("handling output")
+    print(device)
     if event_type == codes.EV_KEY:
         vpad1.set_button_state(event_code, event_value)
     if event_type == codes.EV_ABS:
         vpad1.set_axis_state(event_code, event_value)
     
 
-selector = DefaultSelector()
-for gamepad in gamepads:
-    selector.register(gamepad.device, EVENT_READ)
-
+selector = None
+def register_selector():
+    global selector 
+    selector = DefaultSelector()
+    for gamepad in gamepads:
+        selector.register(gamepad.device, EVENT_READ)
+register_selector()
 
 while True:
     for key, mask in selector.select():
         device = key.fileobj
+        print(device)
+        if not os.path.exists(device.path):
+            print("uhh ohh")
+            print(gamepads)
+            for pad in gamepads:
+                if pad.device.path == device.path:
+                    gamepads.remove(pad)
+                    break
+            register_selector()
+            break
         for event in device.read():
             if event.type == codes.EV_KEY or event.type == codes.EV_ABS:
                 print(event)
