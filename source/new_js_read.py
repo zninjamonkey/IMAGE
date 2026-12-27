@@ -1,6 +1,8 @@
 import evdev
 import evdev.ecodes as codes
 import os
+import threading
+import time
 
 import virtual_gamepad
 
@@ -22,36 +24,77 @@ def get_input_definitions(name):
     reader = csv.reader(input_definitions_csv)
     return list(reader)
 
+selector = DefaultSelector()
+def register_selector(reset=False):
 
-all_devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
-
-target_devices = []
-
-print(all_devices)
-for device in all_devices:
-    print(device.name, device.phys, device.uniq)
-    if device.name == "Twin USB Joystick" and device.phys == "usb-0000:00:14.0-4/input0":
-        target_devices.append(device)
-    if device.name == "Xbox Wireless Controller" and device.phys == "0c:ef:15:be:f3:be" and device.uniq == "40:b8:0a:62:88:17":
-        target_devices.append(device)
+    global selector
+    if reset:
+        selector = DefaultSelector()
+    for gamepad in gamepads:
+        try:
+            selector.register(gamepad.device, EVENT_READ)
+        except:
+            print("womp womp")
 
 gamepads = []
-for device in target_devices:
-    gamepad = physical_gamepad(device, get_input_definitions(device.name))
-    gamepads.append(gamepad)
+def update_devices(init=False):
 
+    while True:
+        global target_devices
+        target_devices = []
 
-vpad1 = virtual_gamepad.virtual_gamepad(int(gamepads[0].input_definitions[13][3]), int(gamepads[0].input_definitions[13][4]), int(gamepads[0].input_definitions[17][3]), int(gamepads[0].input_definitions[17][4]), int(gamepads[0].input_definitions[11][3]), int(gamepads[0].input_definitions[11][4]))
-vpad1.device_path = gamepads[0].device.path
-if len(gamepads) > 1:
-    vpad2 = virtual_gamepad.virtual_gamepad(int(gamepads[1].input_definitions[13][3]), int(gamepads[1].input_definitions[13][4]), int(gamepads[1].input_definitions[17][3]), int(gamepads[1].input_definitions[17][4]), int(gamepads[1].input_definitions[11][3]), int(gamepads[1].input_definitions[11][4]))
-    vpad2.device_path = gamepads[1].device.path
-if len(gamepads) > 2:
-    vpad3 = virtual_gamepad.virtual_gamepad(int(gamepads[2].input_definitions[13][3]), int(gamepads[2].input_definitions[13][4]), int(gamepads[2].input_definitions[17][3]), int(gamepads[2].input_definitions[17][4]), int(gamepads[2].input_definitions[11][3]), int(gamepads[2].input_definitions[11][4]))
-    vpad3.device_path = gamepads[2].device.path
-if len(gamepads) > 3:
-    vpad4 = virtual_gamepad.virtual_gamepad(int(gamepads[3].input_definitions[13][3]), int(gamepads[3].input_definitions[13][4]), int(gamepads[3].input_definitions[17][3]), int(gamepads[3].input_definitions[17][4]), int(gamepads[3].input_definitions[11][3]), int(gamepads[3].input_definitions[11][4]))
-    vpad4.device_path = gamepads[3].device.path
+        global gamepads
+
+        all_devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
+
+        print(all_devices)
+        for device in all_devices:
+            print(device.name, device.phys, device.uniq)
+
+            if device.name == "Twin USB Joystick" and device.phys == "usb-0000:00:14.0-4/input0":
+                target_devices.append(device)
+            if device.name == "Xbox Wireless Controller" and device.phys == "0c:ef:15:be:f3:be" and device.uniq == "40:b8:0a:62:88:17":
+                target_devices.append(device)
+
+        for device in target_devices:
+            new_gamepad = physical_gamepad(device, get_input_definitions(device.name))
+            legit = True
+            for gamepad in gamepads:
+                if device.path == gamepad.path:
+                    print("device already added")
+                    legit = False
+                    break
+            if legit: 
+                gamepads.append(new_gamepad)
+
+        print(target_devices)
+        global vpad1
+        vpad1 = virtual_gamepad.virtual_gamepad(int(gamepads[0].input_definitions[13][3]), int(gamepads[0].input_definitions[13][4]), int(gamepads[0].input_definitions[17][3]), int(gamepads[0].input_definitions[17][4]), int(gamepads[0].input_definitions[11][3]), int(gamepads[0].input_definitions[11][4]))
+        vpad1.device_path = gamepads[0].device.path
+        if len(gamepads) > 1:
+            global vpad2
+            vpad2 = virtual_gamepad.virtual_gamepad(int(gamepads[1].input_definitions[13][3]), int(gamepads[1].input_definitions[13][4]), int(gamepads[1].input_definitions[17][3]), int(gamepads[1].input_definitions[17][4]), int(gamepads[1].input_definitions[11][3]), int(gamepads[1].input_definitions[11][4]))
+            vpad2.device_path = gamepads[1].device.path
+        if len(gamepads) > 2:
+            global vpad3
+            vpad3 = virtual_gamepad.virtual_gamepad(int(gamepads[2].input_definitions[13][3]), int(gamepads[2].input_definitions[13][4]), int(gamepads[2].input_definitions[17][3]), int(gamepads[2].input_definitions[17][4]), int(gamepads[2].input_definitions[11][3]), int(gamepads[2].input_definitions[11][4]))
+            vpad3.device_path = gamepads[2].device.path
+        if len(gamepads) > 3:
+            global vpad4
+            vpad4 = virtual_gamepad.virtual_gamepad(int(gamepads[3].input_definitions[13][3]), int(gamepads[3].input_definitions[13][4]), int(gamepads[3].input_definitions[17][3]), int(gamepads[3].input_definitions[17][4]), int(gamepads[3].input_definitions[11][3]), int(gamepads[3].input_definitions[11][4]))
+            vpad4.device_path = gamepads[3].device.path
+        register_selector()
+        if init:
+            break
+        if stop_event.wait(0.25):
+            break
+update_devices(True)
+register_selector()
+
+stop_event = threading.Event()
+worker = threading.Thread(target=update_devices, args=(), daemon=True)
+worker.start()
+
 
 def handle_output(device, event_code, event_value, event_type):
     print("handling output")
@@ -62,100 +105,99 @@ def handle_output(device, event_code, event_value, event_type):
         vpad1.set_axis_state(event_code, event_value)
     
 
-selector = None
-def register_selector():
-    global selector 
-    selector = DefaultSelector()
-    for gamepad in gamepads:
-        selector.register(gamepad.device, EVENT_READ)
-register_selector()
-
 while True:
+    # print('looping')
     for key, mask in selector.select():
         device = key.fileobj
         print(device)
-        if not os.path.exists(device.path):
-            print("uhh ohh")
-            print(gamepads)
+        # if not os.path.exists(device.path):
+        #     print("uhh ohh")
+        #     print(gamepads)
+        #     for pad in gamepads:
+        #         if pad.device.path == device.path:
+        #             gamepads.remove(pad)
+        #             break
+        #     register_selector()
+        #     break
+        try:
+            for event in device.read():
+                if event.type == codes.EV_KEY or event.type == codes.EV_ABS:
+                    print(event)
+                    print(device.name)
+                    # print(device.path)
+                    gamepad = -1
+                    if gamepads[0].path == device.path:
+                        gamepad = 0
+                    elif gamepads[1].path == device.path:
+                        gamepad = 1
+                    elif gamepads[2].path == device.path:
+                        gamepad = 2
+                    elif gamepads[3].path == device.path:
+                        gamepad = 3
+                    print(gamepad)
+
+
+                    if event.code == int(gamepads[gamepad].input_definitions[0][1]):
+                        handle_output(gamepad, codes.BTN_SOUTH, event.value, codes.EV_KEY)
+                        print("A button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[1][1]):
+                        handle_output(gamepad, codes.BTN_EAST, event.value, codes.EV_KEY)
+                        print("B button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[2][1]):
+                        handle_output(gamepad, codes.BTN_WEST, event.value, codes.EV_KEY)
+                        print("X button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[3][1]):
+                        handle_output(gamepad, codes.BTN_NORTH, event.value, codes.EV_KEY)
+                        print("Y button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[4][1]):
+                        handle_output(gamepad, codes.BTN_TR, event.value, codes.EV_KEY)
+                        print("right bumper pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[5][1]):
+                        handle_output(gamepad, codes.BTN_TL, event.value, codes.EV_KEY)
+                        print("left bumper pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[6][1]):
+                        handle_output(gamepad, codes.BTN_THUMBR, event.value, codes.EV_KEY)
+                        print("right stick pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[7][1]):
+                        handle_output(gamepad, codes.BTN_THUMBL, event.value, codes.EV_KEY)
+                        print("left stick pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[8][1]):
+                        handle_output(gamepad, codes.BTN_START, event.value, codes.EV_KEY)
+                        print("start button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[9][1]):
+                        handle_output(gamepad, codes.BTN_SELECT, event.value, codes.EV_KEY)
+                        print("select button pressed")
+                    elif event.code == int(gamepads[gamepad].input_definitions[10][1]):
+                        handle_output(gamepad, codes.BTN_MODE, event.value, codes.EV_KEY)
+                        print("home button pressed")
+
+
+                    elif event.code == int(gamepads[gamepad].input_definitions[11][1]):
+                        handle_output(gamepad, codes.ABS_RZ, event.value, codes.EV_ABS)
+                        print("right trigger moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[12][1]):
+                        handle_output(gamepad, codes.ABS_Z, event.value, codes.EV_ABS)
+                        print("left trigger moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[13][1]):
+                        handle_output(gamepad, codes.ABS_RX, event.value, codes.EV_ABS)
+                        print("right stick X moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[14][1]):
+                        handle_output(gamepad, codes.ABS_RY, event.value, codes.EV_ABS)
+                        print("right stick Y moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[15][1]):
+                        handle_output(gamepad, codes.ABS_X, event.value, codes.EV_ABS)
+                        print("left stick X moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[16][1]):
+                        handle_output(gamepad, codes.ABS_Y, event.value, codes.EV_ABS)
+                        print("left stick Y moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[17][1]):
+                        handle_output(gamepad, codes.ABS_HAT0X, event.value, codes.EV_ABS)
+                        print("d-pad X moved")
+                    elif event.code == int(gamepads[gamepad].input_definitions[18][1]):
+                        handle_output(gamepad, codes.ABS_HAT0Y, event.value, codes.EV_ABS)
+                        print("d-pad Y moved")
+        except:
             for pad in gamepads:
                 if pad.device.path == device.path:
                     gamepads.remove(pad)
-                    break
-            register_selector()
-            break
-        for event in device.read():
-            if event.type == codes.EV_KEY or event.type == codes.EV_ABS:
-                print(event)
-                print(device.name)
-                # print(device.path)
-                gamepad = -1
-                if gamepads[0].path == device.path:
-                    gamepad = 0
-                elif gamepads[1].path == device.path:
-                    gamepad = 1
-                elif gamepads[2].path == device.path:
-                    gamepad = 2
-                elif gamepads[3].path == device.path:
-                    gamepad = 3
-                print(gamepad)
-
-
-                if event.code == int(gamepads[gamepad].input_definitions[0][1]):
-                    handle_output(gamepad, codes.BTN_SOUTH, event.value, codes.EV_KEY)
-                    print("A button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[1][1]):
-                    handle_output(gamepad, codes.BTN_EAST, event.value, codes.EV_KEY)
-                    print("B button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[2][1]):
-                    handle_output(gamepad, codes.BTN_WEST, event.value, codes.EV_KEY)
-                    print("X button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[3][1]):
-                    handle_output(gamepad, codes.BTN_NORTH, event.value, codes.EV_KEY)
-                    print("Y button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[4][1]):
-                    handle_output(gamepad, codes.BTN_TR, event.value, codes.EV_KEY)
-                    print("right bumper pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[5][1]):
-                    handle_output(gamepad, codes.BTN_TL, event.value, codes.EV_KEY)
-                    print("left bumper pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[6][1]):
-                    handle_output(gamepad, codes.BTN_THUMBR, event.value, codes.EV_KEY)
-                    print("right stick pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[7][1]):
-                    handle_output(gamepad, codes.BTN_THUMBL, event.value, codes.EV_KEY)
-                    print("left stick pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[8][1]):
-                    handle_output(gamepad, codes.BTN_START, event.value, codes.EV_KEY)
-                    print("start button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[9][1]):
-                    handle_output(gamepad, codes.BTN_SELECT, event.value, codes.EV_KEY)
-                    print("select button pressed")
-                elif event.code == int(gamepads[gamepad].input_definitions[10][1]):
-                    handle_output(gamepad, codes.BTN_MODE, event.value, codes.EV_KEY)
-                    print("home button pressed")
-
-
-                elif event.code == int(gamepads[gamepad].input_definitions[11][1]):
-                    handle_output(gamepad, codes.ABS_RZ, event.value, codes.EV_ABS)
-                    print("right trigger moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[12][1]):
-                    handle_output(gamepad, codes.ABS_Z, event.value, codes.EV_ABS)
-                    print("left trigger moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[13][1]):
-                    handle_output(gamepad, codes.ABS_RX, event.value, codes.EV_ABS)
-                    print("right stick X moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[14][1]):
-                    handle_output(gamepad, codes.ABS_RY, event.value, codes.EV_ABS)
-                    print("right stick Y moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[15][1]):
-                    handle_output(gamepad, codes.ABS_X, event.value, codes.EV_ABS)
-                    print("left stick X moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[16][1]):
-                    handle_output(gamepad, codes.ABS_Y, event.value, codes.EV_ABS)
-                    print("left stick Y moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[17][1]):
-                    handle_output(gamepad, codes.ABS_HAT0X, event.value, codes.EV_ABS)
-                    print("d-pad X moved")
-                elif event.code == int(gamepads[gamepad].input_definitions[18][1]):
-                    handle_output(gamepad, codes.ABS_HAT0Y, event.value, codes.EV_ABS)
-                    print("d-pad Y moved")
+            register_selector(True)
