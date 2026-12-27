@@ -37,6 +37,16 @@ def register_selector(reset=False):
             print("womp womp")
 
 gamepads = []
+
+vpad1 = virtual_gamepad.virtual_gamepad()
+
+vpad2 = virtual_gamepad.virtual_gamepad()
+
+vpad3 = virtual_gamepad.virtual_gamepad()
+
+vpad4 = virtual_gamepad.virtual_gamepad()
+
+
 def update_devices(init=False):
 
     while True:
@@ -68,25 +78,52 @@ def update_devices(init=False):
                 gamepads.append(new_gamepad)
 
         print(target_devices)
-        global vpad1
-        vpad1 = virtual_gamepad.virtual_gamepad(int(gamepads[0].input_definitions[13][3]), int(gamepads[0].input_definitions[13][4]), int(gamepads[0].input_definitions[17][3]), int(gamepads[0].input_definitions[17][4]), int(gamepads[0].input_definitions[11][3]), int(gamepads[0].input_definitions[11][4]))
+        # vpad1 = virtual_gamepad.virtual_gamepad(int(gamepads[0].input_definitions[13][3]), int(gamepads[0].input_definitions[13][4]), int(gamepads[0].input_definitions[17][3]), int(gamepads[0].input_definitions[17][4]), int(gamepads[0].input_definitions[11][3]), int(gamepads[0].input_definitions[11][4]))
+        vpad1.stick_min = int(gamepads[0].input_definitions[13][3])
+        vpad1.stick_max = int(gamepads[0].input_definitions[13][4])
+        vpad1.trigger_min = int(gamepads[0].input_definitions[11][3])
+        vpad1.trigger_max = int(gamepads[0].input_definitions[11][4])
+        vpad1.pad_min = int(gamepads[0].input_definitions[17][3])
+        vpad1.pad_max = int(gamepads[0].input_definitions[17][4])
+
         vpad1.device_path = gamepads[0].device.path
+        vpad1.update_parameters()
         if len(gamepads) > 1:
-            global vpad2
-            vpad2 = virtual_gamepad.virtual_gamepad(int(gamepads[1].input_definitions[13][3]), int(gamepads[1].input_definitions[13][4]), int(gamepads[1].input_definitions[17][3]), int(gamepads[1].input_definitions[17][4]), int(gamepads[1].input_definitions[11][3]), int(gamepads[1].input_definitions[11][4]))
+            vpad2.stick_min = int(gamepads[1].input_definitions[13][3])
+            vpad2.stick_max = int(gamepads[1].input_definitions[13][4])
+            vpad2.trigger_min = int(gamepads[1].input_definitions[11][3])
+            vpad2.trigger_max = int(gamepads[1].input_definitions[11][4])
+            vpad2.pad_min = int(gamepads[1].input_definitions[17][3])
+            vpad2.pad_max = int(gamepads[1].input_definitions[17][4])
+
             vpad2.device_path = gamepads[1].device.path
+            vpad2.update_parameters()
         if len(gamepads) > 2:
-            global vpad3
-            vpad3 = virtual_gamepad.virtual_gamepad(int(gamepads[2].input_definitions[13][3]), int(gamepads[2].input_definitions[13][4]), int(gamepads[2].input_definitions[17][3]), int(gamepads[2].input_definitions[17][4]), int(gamepads[2].input_definitions[11][3]), int(gamepads[2].input_definitions[11][4]))
+            vpad3.stick_min = int(gamepads[2].input_definitions[13][3])
+            vpad3.stick_max = int(gamepads[2].input_definitions[13][4])
+            vpad3.trigger_min = int(gamepads[2].input_definitions[11][3])
+            vpad3.trigger_max = int(gamepads[2].input_definitions[11][4])
+            vpad3.pad_min = int(gamepads[2].input_definitions[17][3])
+            vpad3.pad_max = int(gamepads[2].input_definitions[17][4])
+
             vpad3.device_path = gamepads[2].device.path
+            vpad3.update_parameters()
         if len(gamepads) > 3:
-            global vpad4
-            vpad4 = virtual_gamepad.virtual_gamepad(int(gamepads[3].input_definitions[13][3]), int(gamepads[3].input_definitions[13][4]), int(gamepads[3].input_definitions[17][3]), int(gamepads[3].input_definitions[17][4]), int(gamepads[3].input_definitions[11][3]), int(gamepads[3].input_definitions[11][4]))
+
+            vpad4.stick_min = int(gamepads[3].input_definitions[13][3])
+            vpad4.stick_max = int(gamepads[3].input_definitions[13][4])
+            vpad4.trigger_min = int(gamepads[3].input_definitions[11][3])
+            vpad4.trigger_max = int(gamepads[3].input_definitions[11][4])
+            vpad4.pad_min = int(gamepads[3].input_definitions[17][3])
+            vpad4.pad_max = int(gamepads[3].input_definitions[17][4])
+
             vpad4.device_path = gamepads[3].device.path
+            vpad4.update_parameters()
+        
         register_selector()
         if init:
             break
-        if stop_event.wait(0.1):
+        if stop_event.wait(1):
             break
 update_devices(True)
 register_selector()
@@ -99,10 +136,16 @@ worker.start()
 def handle_output(device, event_code, event_value, event_type):
     print("handling output")
     print(device)
+    vpad = None
+    if device == 0:
+        vpad = vpad1
+    elif device == 1:
+        vpad = vpad2
+
     if event_type == codes.EV_KEY:
-        vpad1.set_button_state(event_code, event_value)
+        vpad.set_button_state(event_code, event_value)
     if event_type == codes.EV_ABS:
-        vpad1.set_axis_state(event_code, event_value)
+        vpad.set_axis_state(event_code, event_value)
     
 
 while True:

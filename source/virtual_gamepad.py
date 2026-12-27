@@ -6,8 +6,17 @@ import evdev.ecodes as codes
 
 class virtual_gamepad:
 
+    instances = 0
 
-    def __init__(self, stick_min, stick_max, pad_min, pad_max, trigger_min, trigger_max):
+
+    def __init__(self, stick_min=1, stick_max=2, pad_min=1, pad_max=2, trigger_min=1, trigger_max=2):
+
+        virtual_gamepad.instances += 1
+        
+        self.stick_min, self.stick_max = stick_min, stick_max
+        self.pad_min, self.pad_max = pad_min, pad_max
+        self.trigger_min, self.trigger_max = trigger_min, trigger_max
+        
         self.stick_scale_factor = (32767*2) / (stick_max-stick_min)
         self.trigger_scale_factor = (1023) / (trigger_max-trigger_min)
         self.pad_scale_factor = (2) / (pad_max-pad_min)
@@ -49,12 +58,21 @@ class virtual_gamepad:
 
         self.uinput = evdev.UInput(
             self.events,
-            name="IMAGE Virtual Controller",
+            name="IMAGE Virtual Controller " + str(virtual_gamepad.instances),
             vendor=0x045E,
             product=0x0B12,
             version=0x0500,
             bustype=codes.BUS_USB,
         )
+
+    def update_parameters(self):
+        self.stick_scale_factor = (32767*2) / (self.stick_max-self.stick_min)
+        self.trigger_scale_factor = (1023) / (self.trigger_max-self.trigger_min)
+        self.pad_scale_factor = (2) / (self.pad_max-self.pad_min)
+
+        self.stick_offset = (self.stick_max * self.stick_scale_factor) - 32767
+        self.trigger_offset = (self.trigger_max * self.trigger_scale_factor) - 1023
+        self.pad_offset = (self.pad_max * self.pad_scale_factor) - 1
 
     def set_button_state(self, button, value):
         self.uinput.write(codes.EV_KEY, button, value)
