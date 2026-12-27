@@ -86,7 +86,7 @@ def update_devices(init=False):
         register_selector()
         if init:
             break
-        if stop_event.wait(0.25):
+        if stop_event.wait(0.1):
             break
 update_devices(True)
 register_selector()
