@@ -11,6 +11,7 @@ from selectors import DefaultSelector, EVENT_READ
 import csv
 
 import virtual_gamepad
+import websocket_commands
 
 class physical_gamepad:
     def __init__(self, device, input_definitions):
@@ -132,6 +133,8 @@ stop_event = threading.Event()
 worker = threading.Thread(target=update_devices, args=(), daemon=True)
 worker.start()
 
+websocket_commands.connect_socket()
+
 
 def handle_output(device, event_code, event_value, event_type):
     print("handling output")
@@ -184,12 +187,12 @@ while True:
                         handle_output(gamepad, codes.BTN_SOUTH, event.value, codes.EV_KEY)
                         print("A button pressed")
                         if event.value == 1:
-                            move_forward()
+                            websocket_commands.move_forward()
                     elif event.code == int(gamepads[gamepad].input_definitions[1][1]):
                         handle_output(gamepad, codes.BTN_EAST, event.value, codes.EV_KEY)
                         print("B button pressed")
                         if event.value == 1:
-                            move_backward()
+                            websocket_commands.move_backward()
                     elif event.code == int(gamepads[gamepad].input_definitions[2][1]):
                         handle_output(gamepad, codes.BTN_WEST, event.value, codes.EV_KEY)
                         print("X button pressed")
@@ -218,7 +221,7 @@ while True:
                         handle_output(gamepad, codes.BTN_MODE, event.value, codes.EV_KEY)
                         print("home button pressed")
                         if event.value == 1:
-                            home()
+                            websocket_commands.home()
 
                     elif event.code == int(gamepads[gamepad].input_definitions[11][1]):
                         handle_output(gamepad, codes.ABS_RZ, event.value, codes.EV_ABS)
@@ -236,16 +239,20 @@ while True:
                         handle_output(gamepad, codes.ABS_X, event.value, codes.EV_ABS)
                         print("left stick X moved")
                         if event.value > gamepads[gamepad].stick_max / 2:
-                            move_right()
+                            # websocket_commands.move_right()
+                            print("right")
                         if event.value < gamepad[gamepad].stick_min /2:
-                            move_left()
+                            # websocket_commands.move_left()
+                            print("left")
                     elif event.code == int(gamepads[gamepad].input_definitions[16][1]):
                         handle_output(gamepad, codes.ABS_Y, event.value, codes.EV_ABS)
                         print("left stick Y moved")
                         if event.value > gamepads[gamepad].stick_max / 2:
-                            move_down()
+                            # websocket_commands.move_down()
+                            print("down")
                         if event.value < gamepad[gamepad].stick_min /2:
-                            move_up()
+                            # websocket_commands.move_up()
+                            print("up")
                     elif event.code == int(gamepads[gamepad].input_definitions[17][1]):
                         handle_output(gamepad, codes.ABS_HAT0X, event.value, codes.EV_ABS)
                         print("d-pad X moved")

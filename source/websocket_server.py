@@ -4,13 +4,9 @@ from websockets.asyncio.server import serve
 
 
 async def hello(websocket):
-    name = await websocket.recv()
-    print(f"<<< {name}")
+    data = await websocket.recv()
 
-    greeting = f"Hello {name}!"
-
-    await websocket.send(greeting)
-    print(f">>> {greeting}")
+    print(data)
 
 async def main():
     server = await serve(hello, "localhost", 25000)
