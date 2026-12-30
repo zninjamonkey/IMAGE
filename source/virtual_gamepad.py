@@ -87,6 +87,15 @@ class virtual_gamepad:
             scaled_value = int(value * self.pad_scale_factor - self.pad_offset)
         self.uinput.write(codes.EV_ABS, axis, scaled_value)
         self.uinput.syn()
+
+    def is_beyond_stick_threshold(self, value):
+        scaled_value = int(value * self.stick_scale_factor - self.stick_offset)
+        return scaled_value > 32767/2
+
+    def is_beyond_negative_stick_threshold(self, value):
+        scaled_value = int(value * self.stick_scale_factor - self.stick_offset)
+        return scaled_value < -32767/2
+
 # uinput.write(codes.EV_KEY, codes.BTN_SOUTH, 1)
 # uinput.syn()
 # time.sleep(10)

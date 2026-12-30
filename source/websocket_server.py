@@ -4,9 +4,10 @@ from websockets.asyncio.server import serve
 
 
 async def hello(websocket):
-    data = await websocket.recv()
+    while True:
+        data = await websocket.recv()
 
-    print(data)
+        print(data)
 
 async def main():
     server = await serve(hello, "localhost", 25000)

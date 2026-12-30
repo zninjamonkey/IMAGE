@@ -240,14 +240,14 @@ while True:
                 if out_type == codes.EV_KEY and event.value == 1 and on_press is not None:
                     command_queue.put(on_press)
                 elif vpad is not None and out_code == codes.ABS_X:
-                    if event.value > vpad.stick_max * 0.5:
+                    if vpad.is_beyond_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_right)
-                    elif event.value < vpad.stick_min * 0.5:
+                    elif vpad.is_beyond_negative_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_left)
                 elif vpad is not None and out_code == codes.ABS_Y:
-                    if event.value > vpad.stick_max * 0.5:
+                    if vpad.is_beyond_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_down)
-                    elif event.value < vpad.stick_min * 0.5:
+                    elif vpad.is_beyond_negative_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_up)
         except OSError:
             if pad in gamepads:
