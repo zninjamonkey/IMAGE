@@ -183,9 +183,13 @@ while True:
                     if event.code == int(gamepads[gamepad].input_definitions[0][1]):
                         handle_output(gamepad, codes.BTN_SOUTH, event.value, codes.EV_KEY)
                         print("A button pressed")
+                        if event.value == 1:
+                            move_forward()
                     elif event.code == int(gamepads[gamepad].input_definitions[1][1]):
                         handle_output(gamepad, codes.BTN_EAST, event.value, codes.EV_KEY)
                         print("B button pressed")
+                        if event.value == 1:
+                            move_backward()
                     elif event.code == int(gamepads[gamepad].input_definitions[2][1]):
                         handle_output(gamepad, codes.BTN_WEST, event.value, codes.EV_KEY)
                         print("X button pressed")
@@ -213,7 +217,8 @@ while True:
                     elif event.code == int(gamepads[gamepad].input_definitions[10][1]):
                         handle_output(gamepad, codes.BTN_MODE, event.value, codes.EV_KEY)
                         print("home button pressed")
-
+                        if event.value == 1:
+                            home()
 
                     elif event.code == int(gamepads[gamepad].input_definitions[11][1]):
                         handle_output(gamepad, codes.ABS_RZ, event.value, codes.EV_ABS)
@@ -230,9 +235,17 @@ while True:
                     elif event.code == int(gamepads[gamepad].input_definitions[15][1]):
                         handle_output(gamepad, codes.ABS_X, event.value, codes.EV_ABS)
                         print("left stick X moved")
+                        if event.value > gamepads[gamepad].stick_max / 2:
+                            move_right()
+                        if event.value < gamepad[gamepad].stick_min /2:
+                            move_left()
                     elif event.code == int(gamepads[gamepad].input_definitions[16][1]):
                         handle_output(gamepad, codes.ABS_Y, event.value, codes.EV_ABS)
                         print("left stick Y moved")
+                        if event.value > gamepads[gamepad].stick_max / 2:
+                            move_down()
+                        if event.value < gamepad[gamepad].stick_min /2:
+                            move_up()
                     elif event.code == int(gamepads[gamepad].input_definitions[17][1]):
                         handle_output(gamepad, codes.ABS_HAT0X, event.value, codes.EV_ABS)
                         print("d-pad X moved")
