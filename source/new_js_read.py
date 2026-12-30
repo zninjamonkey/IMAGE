@@ -20,6 +20,27 @@ class physical_gamepad:
         self.device = device
         self.input_definitions = input_definitions
         self.path = self.device.path
+        self.input_map = {
+            int(input_definitions[0][1]): (codes.BTN_SOUTH, codes.EV_KEY, "A button", websocket_commands.move_forward),
+            int(input_definitions[1][1]): (codes.BTN_EAST, codes.EV_KEY, "B button", websocket_commands.move_backward),
+            int(input_definitions[2][1]): (codes.BTN_WEST, codes.EV_KEY, "X button", None),
+            int(input_definitions[3][1]): (codes.BTN_NORTH, codes.EV_KEY, "Y button", None),
+            int(input_definitions[4][1]): (codes.BTN_TR, codes.EV_KEY, "right bumper", None),
+            int(input_definitions[5][1]): (codes.BTN_TL, codes.EV_KEY, "left bumper", None),
+            int(input_definitions[6][1]): (codes.BTN_THUMBR, codes.EV_KEY, "right stick", None),
+            int(input_definitions[7][1]): (codes.BTN_THUMBL, codes.EV_KEY, "left stick", None),
+            int(input_definitions[8][1]): (codes.BTN_START, codes.EV_KEY, "start button", None),
+            int(input_definitions[9][1]): (codes.BTN_SELECT, codes.EV_KEY, "select button", None),
+            int(input_definitions[10][1]): (codes.BTN_MODE, codes.EV_KEY, "home button", websocket_commands.home),
+            int(input_definitions[11][1]): (codes.ABS_RZ, codes.EV_ABS, "right trigger", None),
+            int(input_definitions[12][1]): (codes.ABS_Z, codes.EV_ABS, "left trigger", None),
+            int(input_definitions[13][1]): (codes.ABS_RX, codes.EV_ABS, "right stick X", None),
+            int(input_definitions[14][1]): (codes.ABS_RY, codes.EV_ABS, "right stick Y", None),
+            int(input_definitions[15][1]): (codes.ABS_X, codes.EV_ABS, "left stick X", None),
+            int(input_definitions[16][1]): (codes.ABS_Y, codes.EV_ABS, "left stick Y", None),
+            int(input_definitions[17][1]): (codes.ABS_HAT0X, codes.EV_ABS, "d-pad X", None),
+            int(input_definitions[18][1]): (codes.ABS_HAT0Y, codes.EV_ABS, "d-pad Y", None),
+        }
 
 
 def get_input_definitions(name):
@@ -38,6 +59,12 @@ def register_selector(reset=False):
             selector.register(gamepad.device, EVENT_READ)
         except:
             print("womp womp")
+
+def build_device_table(pads):
+    by_path = {}
+    for idx, pad in enumerate(pads):
+        by_path[pad.path] = pad
+    return by_path
 
 gamepads = []
 
@@ -124,12 +151,16 @@ def update_devices(init=False):
             vpad4.update_parameters()
         
         register_selector()
+        global pads_by_path
+        pads_by_path = build_device_table(gamepads)
         if init:
             break
         if stop_event.wait(1):
             break
 update_devices(True)
 register_selector()
+pads_by_path = build_device_table(gamepads)
+
 
 stop_event = threading.Event()
 worker = threading.Thread(target=update_devices, args=(), daemon=True)
@@ -155,7 +186,6 @@ def handle_output(device, event_code, event_value, event_type):
 
 command_queue = queue.Queue()
 
-
 def websocket_worker(cmd_queue):
     while True:
         action = cmd_queue.get()
@@ -166,33 +196,31 @@ def websocket_worker(cmd_queue):
         finally:
             cmd_queue.task_done()
 
-
 threading.Thread(target=websocket_worker, args=(command_queue,), daemon=True).start()
 
-
-def build_input_map(pad):
-    defs = pad.input_definitions
-    return {
-        int(defs[0][1]): (codes.BTN_SOUTH, codes.EV_KEY, "A button", websocket_commands.move_forward),
-        int(defs[1][1]): (codes.BTN_EAST, codes.EV_KEY, "B button", websocket_commands.move_backward),
-        int(defs[2][1]): (codes.BTN_WEST, codes.EV_KEY, "X button", None),
-        int(defs[3][1]): (codes.BTN_NORTH, codes.EV_KEY, "Y button", None),
-        int(defs[4][1]): (codes.BTN_TR, codes.EV_KEY, "right bumper", None),
-        int(defs[5][1]): (codes.BTN_TL, codes.EV_KEY, "left bumper", None),
-        int(defs[6][1]): (codes.BTN_THUMBR, codes.EV_KEY, "right stick", None),
-        int(defs[7][1]): (codes.BTN_THUMBL, codes.EV_KEY, "left stick", None),
-        int(defs[8][1]): (codes.BTN_START, codes.EV_KEY, "start button", None),
-        int(defs[9][1]): (codes.BTN_SELECT, codes.EV_KEY, "select button", None),
-        int(defs[10][1]): (codes.BTN_MODE, codes.EV_KEY, "home button", websocket_commands.home),
-        int(defs[11][1]): (codes.ABS_RZ, codes.EV_ABS, "right trigger", None),
-        int(defs[12][1]): (codes.ABS_Z, codes.EV_ABS, "left trigger", None),
-        int(defs[13][1]): (codes.ABS_RX, codes.EV_ABS, "right stick X", None),
-        int(defs[14][1]): (codes.ABS_RY, codes.EV_ABS, "right stick Y", None),
-        int(defs[15][1]): (codes.ABS_X, codes.EV_ABS, "left stick X", None),
-        int(defs[16][1]): (codes.ABS_Y, codes.EV_ABS, "left stick Y", None),
-        int(defs[17][1]): (codes.ABS_HAT0X, codes.EV_ABS, "d-pad X", None),
-        int(defs[18][1]): (codes.ABS_HAT0Y, codes.EV_ABS, "d-pad Y", None),
-    }                                                                                                                   
+# def build_input_map(pad):
+#     defs = pad.input_definitions
+#     return {
+#         int(defs[0][1]): (codes.BTN_SOUTH, codes.EV_KEY, "A button", websocket_commands.move_forward),
+#         int(defs[1][1]): (codes.BTN_EAST, codes.EV_KEY, "B button", websocket_commands.move_backward),
+#         int(defs[2][1]): (codes.BTN_WEST, codes.EV_KEY, "X button", None),
+#         int(defs[3][1]): (codes.BTN_NORTH, codes.EV_KEY, "Y button", None),
+#         int(defs[4][1]): (codes.BTN_TR, codes.EV_KEY, "right bumper", None),
+#         int(defs[5][1]): (codes.BTN_TL, codes.EV_KEY, "left bumper", None),
+#         int(defs[6][1]): (codes.BTN_THUMBR, codes.EV_KEY, "right stick", None),
+#         int(defs[7][1]): (codes.BTN_THUMBL, codes.EV_KEY, "left stick", None),
+#         int(defs[8][1]): (codes.BTN_START, codes.EV_KEY, "start button", None),
+#         int(defs[9][1]): (codes.BTN_SELECT, codes.EV_KEY, "select button", None),
+#         int(defs[10][1]): (codes.BTN_MODE, codes.EV_KEY, "home button", websocket_commands.home),
+#         int(defs[11][1]): (codes.ABS_RZ, codes.EV_ABS, "right trigger", None),
+#         int(defs[12][1]): (codes.ABS_Z, codes.EV_ABS, "left trigger", None),
+#         int(defs[13][1]): (codes.ABS_RX, codes.EV_ABS, "right stick X", None),
+#         int(defs[14][1]): (codes.ABS_RY, codes.EV_ABS, "right stick Y", None),
+#         int(defs[15][1]): (codes.ABS_X, codes.EV_ABS, "left stick X", None),
+#         int(defs[16][1]): (codes.ABS_Y, codes.EV_ABS, "left stick Y", None),
+#         int(defs[17][1]): (codes.ABS_HAT0X, codes.EV_ABS, "d-pad X", None),
+#         int(defs[18][1]): (codes.ABS_HAT0Y, codes.EV_ABS, "d-pad Y", None),
+#     }                                                                                                                   
 
 def get_vpad(gamepad_idx):
     if gamepad_idx == 0:
@@ -201,29 +229,30 @@ def get_vpad(gamepad_idx):
         return vpad2
     return None
 
-def rebuild_device_tables(pads):
-    by_path = {}
-    idx_by_path = {}
-    maps_by_path = {}
-    for idx, pad in enumerate(pads):
-        by_path[pad.path] = pad
-        idx_by_path[pad.path] = idx
-        maps_by_path[pad.path] = build_input_map(pad)
-    return by_path, idx_by_path, maps_by_path
-
-
-pads_by_path, idx_by_path, maps_by_path = rebuild_device_tables(gamepads)
-
 while True:
     for key, mask in selector.select():
         device = key.fileobj
+
         pad = pads_by_path.get(device.path)
-        gamepad_idx = idx_by_path.get(device.path)
-        input_map = maps_by_path.get(device.path)
-        if pad is None or gamepad_idx is None or input_map is None:
+
+        input_map = pad.input_map
+
+        gamepad_num = -1
+        if gamepads[0].path == device.path:
+            gamepad_num = 0
+        elif gamepads[1].path == device.path:
+            gamepad_num = 1
+        elif gamepads[2].path == device.path:
+            gamepad_num = 2
+        elif gamepads[3].path == device.path:
+            gamepad_num = 3
+
+        print(gamepad_num)
+
+        if pad is None or gamepad_num is None or input_map is None:
             continue
 
-        vpad = get_vpad(gamepad_idx)
+        vpad = get_vpad(gamepad_num)
 
         try:
             for event in device.read():
@@ -235,7 +264,7 @@ while True:
                     continue
 
                 out_code, out_type, label, on_press = mapping
-                handle_output(gamepad_idx, out_code, event.value, out_type)
+                handle_output(gamepad_num, out_code, event.value, out_type)
 
                 if out_type == codes.EV_KEY and event.value == 1 and on_press is not None:
                     command_queue.put(on_press)
@@ -253,4 +282,4 @@ while True:
             if pad in gamepads:
                 gamepads.remove(pad)
             register_selector(True)
-            pads_by_path, idx_by_path, maps_by_path = rebuild_device_tables(gamepads)
+            # pads_by_path, idx_by_path, maps_by_path = rebuild_device_tables(gamepads)
