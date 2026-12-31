@@ -95,6 +95,10 @@ def update_devices(init=False):
                 target_devices.append(device)
             if device.name == "Xbox Wireless Controller" and device.phys == "0c:ef:15:be:f3:be" and device.uniq == "40:b8:0a:62:88:17":
                 target_devices.append(device)
+            if device.name == "Xbox Wireless Controller" and device.phys == "0c:ef:15:be:f3:be" and device.uniq == "75:80:0d:0b:8e:b0":
+                target_devices.append(device)
+            if device.name == "Xbox Wireless Controller" and device.phys == "0c:ef:15:be:f3:be" and device.uniq == "83:26:03:31:d6:cd":
+                target_devices.append(device)
 
         for device in target_devices:
             new_gamepad = physical_gamepad(device, get_input_definitions(device.name))
@@ -109,15 +113,16 @@ def update_devices(init=False):
 
         print(target_devices)
         # vpad1 = virtual_gamepad.virtual_gamepad(int(gamepads[0].input_definitions[13][3]), int(gamepads[0].input_definitions[13][4]), int(gamepads[0].input_definitions[17][3]), int(gamepads[0].input_definitions[17][4]), int(gamepads[0].input_definitions[11][3]), int(gamepads[0].input_definitions[11][4]))
-        vpad1.stick_min = int(gamepads[0].input_definitions[13][3])
-        vpad1.stick_max = int(gamepads[0].input_definitions[13][4])
-        vpad1.trigger_min = int(gamepads[0].input_definitions[11][3])
-        vpad1.trigger_max = int(gamepads[0].input_definitions[11][4])
-        vpad1.pad_min = int(gamepads[0].input_definitions[17][3])
-        vpad1.pad_max = int(gamepads[0].input_definitions[17][4])
+        if len(gamepads) > 0:
+            vpad1.stick_min = int(gamepads[0].input_definitions[13][3])
+            vpad1.stick_max = int(gamepads[0].input_definitions[13][4])
+            vpad1.trigger_min = int(gamepads[0].input_definitions[11][3])
+            vpad1.trigger_max = int(gamepads[0].input_definitions[11][4])
+            vpad1.pad_min = int(gamepads[0].input_definitions[17][3])
+            vpad1.pad_max = int(gamepads[0].input_definitions[17][4])
 
-        vpad1.device_path = gamepads[0].device.path
-        vpad1.update_parameters()
+            vpad1.device_path = gamepads[0].device.path
+            vpad1.update_parameters()
         if len(gamepads) > 1:
             vpad2.stick_min = int(gamepads[1].input_definitions[13][3])
             vpad2.stick_max = int(gamepads[1].input_definitions[13][4])
@@ -229,6 +234,8 @@ def get_vpad(gamepad_idx):
         return vpad2
     return None
 
+x_threshold_met = False
+y_threshold_met = False
 while True:
     for key, mask in selector.select():
         device = key.fileobj
@@ -268,16 +275,28 @@ while True:
 
                 if out_type == codes.EV_KEY and event.value == 1 and on_press is not None:
                     command_queue.put(on_press)
-                elif vpad is not None and out_code == codes.ABS_X:
+                elif vpad is not None and out_code == codes.ABS_X and not x_threshold_met:
                     if vpad.is_beyond_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_right)
+                        x_threshold_met = True
                     elif vpad.is_beyond_negative_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_left)
-                elif vpad is not None and out_code == codes.ABS_Y:
+                        x_threshold_met = True
+                elif vpad is not None and out_code == codes.ABS_Y and not y_threshold_met:
                     if vpad.is_beyond_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_down)
+                        y_threshold_met = True
                     elif vpad.is_beyond_negative_stick_threshold(event.value):
                         command_queue.put(websocket_commands.move_up)
+                        y_threshold_met = True
+                if out_code == codes.ABS_Y:
+                    if vpad.is_in_deadzone(event.value):
+                        y_threshold_met = False
+                        print("in deadzone")
+                if out_code == codes.ABS_X:
+                    if vpad.is_in_deadzone(event.value):
+                        x_threshold_met = False
+                        print("in deadzone")
         except OSError:
             if pad in gamepads:
                 gamepads.remove(pad)

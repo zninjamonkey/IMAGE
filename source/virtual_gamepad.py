@@ -96,6 +96,11 @@ class virtual_gamepad:
         scaled_value = int(value * self.stick_scale_factor - self.stick_offset)
         return scaled_value < -32767/2
 
+    def is_in_deadzone(self, value):
+        scaled_value = int(value * self.stick_scale_factor - self.stick_offset)
+        print(scaled_value)
+        return abs(scaled_value) < 32767/5
+
 # uinput.write(codes.EV_KEY, codes.BTN_SOUTH, 1)
 # uinput.syn()
 # time.sleep(10)

@@ -4,6 +4,7 @@ def connect_socket():
     global websocket
     uri = "ws://localhost:25000"
     websocket = connect(uri)
+    websocket.send("image")
 
 def close_socket():
     global websocket
