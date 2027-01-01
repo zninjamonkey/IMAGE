@@ -23,8 +23,10 @@ async def hello(websocket):
                         await usage_client.send(data)
                     except:
                         print("issue sending data to usage")
+                        usage_client = None
         except:
             print("issue recieving data")
+            usage_client = None
         
 
 async def main():
