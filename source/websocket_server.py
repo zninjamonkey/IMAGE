@@ -10,15 +10,21 @@ async def hello(websocket):
     global image_client
     global usage_client
     while True:
-        data = await websocket.recv()
-        print(data)
-        if data == "image":
-            image_client = websocket
-        elif data == "usage":
-            usage_client = websocket
-        elif websocket == image_client:
-            if usage_client != None:
-                await usage_client.send(data)
+        try:
+            data = await websocket.recv()
+            print(data)
+            if data == "image":
+                image_client = websocket
+            elif data == "usage":
+                usage_client = websocket
+            elif websocket == image_client:
+                if usage_client != None:
+                    try:
+                        await usage_client.send(data)
+                    except:
+                        print("issue sending data to usage")
+        except:
+            print("issue recieving data")
         
 
 async def main():
